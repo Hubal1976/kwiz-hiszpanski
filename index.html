@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kwiz hiszpańskiego — Stanisław</title>
+<style>
+  :root { --ok:#16a34a; --bad:#dc2626; --accent:#7c3aed; }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(160deg,#1e1b4b 0%,#312e81 60%,#4c1d95 100%);
+    color:#f3f4f6; min-height:100vh; display:flex; justify-content:center; padding:24px 12px;
+  }
+  .card { width:100%; max-width:640px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14); border-radius:18px; padding:28px;
+    backdrop-filter: blur(6px); height:fit-content; }
+  h1 { font-size:1.5rem; text-align:center; margin-bottom:4px; }
+  .sub { text-align:center; color:#c7d2fe; margin-bottom:20px; font-size:.95rem; }
+  .pasek { display:flex; justify-content:space-between; font-size:.9rem; color:#c7d2fe; margin-bottom:8px; }
+  .progress { height:8px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden; margin-bottom:22px; }
+  .progress > div { height:100%; background:var(--accent); width:0%; transition:width .3s; }
+  .typ { display:inline-block; font-size:.75rem; background:var(--accent); color:#fff;
+    padding:3px 10px; border-radius:99px; margin-bottom:12px; letter-spacing:.5px; }
+  .pytanie { font-size:1.25rem; line-height:1.45; margin-bottom:18px; }
+  .pytanie b { color:#fbbf24; }
+  .opcje { display:grid; gap:10px; margin-bottom:14px; }
+  .opcja { text-align:left; padding:12px 16px; border-radius:12px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.05); color:inherit; font-size:1.05rem; cursor:pointer; transition:.15s; }
+  .opcja:hover:not(:disabled) { background:rgba(255,255,255,.14); }
+  .opcja.dobrze { background:var(--ok); border-color:var(--ok); }
+  .opcja.zle { background:var(--bad); border-color:var(--bad); }
+  input.odp { width:100%; padding:13px 16px; font-size:1.1rem; border-radius:12px;
+    border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:inherit; }
+  input.odp:focus { outline:2px solid var(--accent); }
+  .akcje { display:flex; gap:10px; margin-top:6px; }
+  button.glow { flex:1; padding:13px; font-size:1.05rem; font-weight:600; border:none;
+    border-radius:12px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.glow:disabled { opacity:.4; cursor:default; }
+  button.glow.wylog { background:rgba(255,255,255,.12); }
+  .info { margin-top:16px; padding:12px 16px; border-radius:12px; font-size:.98rem; display:none; }
+  .info.dobrze { display:block; background:rgba(22,163,74,.18); border:1px solid var(--ok); }
+  .info.zle { display:block; background:rgba(220,38,38,.15); border:1px solid var(--bad); }
+  .info b { color:#fde68a; }
+  .ekran-koniec { text-align:center; }
+  .ekran-koniec .duze { font-size:3rem; font-weight:800; margin:14px 0; }
+  .emoji { font-size:3.6rem; }
+  .ukryte { display:none; }
+  .menu-kafle { display:grid; gap:12px; margin-top:8px; }
+  .kafka { text-align:left; padding:16px 18px; border-radius:14px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.05); color:inherit; cursor:pointer; transition:.15s; font-size:1.05rem; }
+  .kafka:hover { background:rgba(255,255,255,.14); transform:translateX(3px); }
+  .kafka .ikona { font-size:1.5rem; margin-right:10px; }
+  .kafka .opis { display:block; font-size:.85rem; color:#c7d2fe; margin-top:4px; margin-left:2.4rem; }
+  .link-meni { display:block; text-align:center; margin-top:16px; color:#c7d2fe; cursor:pointer;
+    font-size:.9rem; text-decoration:underline; background:none; border:none; width:100%; }
+  .duzy-przycisk { width:100%; padding:18px; font-size:1.25rem; font-weight:700; border:none;
+    border-radius:14px; background:var(--accent); color:#fff; cursor:pointer; margin-top:8px; }
+  .duzy-przycisk.wylog { background:rgba(255,255,255,.12); font-weight:600; font-size:1.05rem; }
+  .historia-wpis { padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.14); margin-bottom:10px; font-size:.95rem; }
+  .historia-wpis .nagłowwek { display:flex; justify-content:space-between; font-weight:600; margin-bottom:4px; }
+  .historia-wpis .data { color:#c7d2fe; font-size:.85rem; }
+  .historia-wpis .proc { font-weight:800; }
+  .odp-lista { margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.22);
+    font-size:.86rem; line-height:1.55; }
+  .odp-lista .wiersz { padding:3px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+  .odp-lista .wiersz:last-child { border-bottom:none; }
+  .odp-lista .twoja { color:#c7d2fe; }
+  .odp-lista .poprawna { color:#8ef0b4; }
+  .btn-szczoly { margin-top:8px; background:rgba(255,255,255,.12); color:inherit; border:1px solid rgba(255,255,255,.25);
+    border-radius:9px; padding:6px 12px; font-size:.82rem; cursor:pointer; }
+  .badge-prerwany { font-size:.75rem; background:#fbbf24; color:#1e1b4b; padding:2px 8px;
+    border-radius:99px; margin-left:8px; font-weight:700; }
+  .imie-badge { text-align:center; font-size:.9rem; color:#c7d2fe; margin-bottom:14px; }
+  .imie-badge b { color:#fde68a; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- EKRAN STARTOWY -->
+  <div id="ekran-start">
+    <h1>🇪🇸 Kwiz hiszpańskiego</h1>
+    <div class="sub">Dlá Stanisława · poziom A1</div>
+    <button class="duzy-przycisk" id="btn-nowy">🎉 Nowy Qwiz</button>
+    <button class="duzy-przycisk wylog" id="btn-historia">📊 Historia wyników</button>
+  </div>
+
+  <!-- EKRAN IMIENI -->
+  <div id="ekran-imie" class="ukryte">
+    <h1>Jak się nazywasz?</h1>
+    <div class="sub">WPISZ SWOJE IMIĘ — wyniki będą zapisywane pod Twojim imiynim.</div>
+    <input class="odp" id="pole-imie" placeholder="Nprzykład: Stanisław" autocomplete="off">
+    <div class="akcje">
+      <button class="glow" id="btn-imie-dalej" disabled>Dalej →</button>
+    </div>
+    <button class="link-meni" id="imie-nazad">← Nazad</button>
+  </div>
+
+  <!-- EKRAN MENI ZAKRESU -->
+  <div id="ekran-meni" class="ukryte">
+    <h1>🇪🇸 Kwiz hiszpańskiego</h1>
+    <div class="imie-badge">Gracz: <b id="wyswietl-imie">…</b></div>
+    <div class="sub">Wybierz zakres pytań:</div>
+    <div class="menu-kafle">
+      <button class="kafka" data-kategoria="slownictwo">
+        <span class="ikona">📖</span><b>Słownictwo</b>
+        <span class="opis">Słowa i zwroty: powitania, liczb, jedzenie, dom.</span>
+      </button>
+      <button class="kafka" data-kategoria="czasowniki">
+        <span class="ikona">⏚</span><b>Odmiana czasowników</b>
+        <span class="opis">ser, estar, tener, hacer, ir — formy po osobach.</span>
+      </button>
+      <button class="kafka" data-kategoria="rzeczowniki">
+        <span class="ikona">📕</span><b>Rzeczowniki</b>
+        <span class="opis">Rodzaj (el/la), liczba mnoga, tłumaczenie.</span>
+      </button>
+    </div>
+    <button class="link-meni" id="meni-historia">📊 Historia wyników</button>
+    <button class="link-meni" id="meni-zmiń-imie">Zmiń imię / wyloguj</button>
+  </div>
+
+  <!-- EKRAN KWIZU -->
+  <div id="ekran-quiz" class="ukryte">
+    <div class="pasek"><span id="nr">Pytanie 1/12</span><span id="wynik">✅ 0 / ❌ 0</span></div>
+    <div class="progress"><div id="pasek-wypelnienie"></div></div>
+    <div class="typ" id="typ">Typ</div>
+    <div class="pytanie" id="pytanie">…</div>
+    <div class="opcje ukryte" id="opcje"></div>
+    <input class="odp ukryte" id="wpis" autocomplete="off" placeholder="Wpisz odpowiedź…">
+    <div class="akcje">
+      <button class="glow" id="btn" disabled>Sprawdź</button>
+      <button class="glow wylog" id="btn-przerwij">⏹ Przerwij</button>
+    </div>
+    <div class="info" id="info"></div>
+    <button class="link-meni" id="do-meni">← Wróć do meni (zapisz wynik)</button>
+  </div>
+
+  <!-- EKRAN KONIEC -->
+  <div id="ekran-koniec" class="ekran-koniec ukryte">
+    <div class="emoji" id="emoji">🎉</div>
+    <h1 id="tytul-koniec">Koniec kwizu!</h1>
+    <div class="duze" id="wynik-koniec">0/12</div>
+    <div class="sub" id="opinia"></div>
+    <div class="sub" id="zapis-info" style="color:#8ce9a9"></div>
+    <div class="akcje">
+      <button class="glow" id="restart">🔁 Zagraj jeszcze raz</button>
+      <button class="glow wylog" id="restart-meni">📋 Inny zakres</button>
+    </div>
+  </div>
+
+  <!-- EKRAN HISTORIA -->
+  <div id="ekran-historia" class="ukryte">
+    <h1>📊 Historia wyników</h1>
+    <div class="sub" id="historia-sub">Wszystczé zapisane podejścia</div>
+    <div id="historia-lista"></div>
+    <button class="link-meni" id="historia-nazad">← Nazad</button>
+  </div>
+
+</div>
+
+<script>
+// ---- BANKI PYTAŃ (A1) ----
+const BANKI = {
+
+slownictwo: [
+  { typ:"wybor", pyt:"Jak powiedzieć po hiszpańsku <b>„dzień dobry”</b>?",
+    opcje:["Buenos días","Buenas noches","Hasta luego","Por favor"], odp:0,
+    wyjasnienie:"<b>Buenos días</b> = dzień dobry (rano). <b>Buenas noches</b> = dobry wieczór / dobranoc." },
+  { typ:"wybor", pyt:"Co znaczy <b>„gracias”</b>?",
+    opcje:["Proszę","Dziękuję","Przepraszam","Do widzenia"], odp:1,
+    wyjasnienie:"<b>Gracias</b> = dziękuję. <b>De nada</b> = proszę (nie ma za co)." },
+  { typ:"wybor", pyt:"Jak po hiszpańsku <b>„pies”</b>?",
+    opcje:["gato","perro","pájaro","caballo"], odp:1,
+    wyjasnienie:"<b>Perro</b> = pies, <b>gato</b> = kot, <b>pájaro</b> = ptak." },
+  { typ:"wpis", pyt:"Uzupełnij liczbę: <b>uno, dos, ___, cuatro, cinco</b>",
+    odp:["tres"], wyjasnienie:"Kolejność: uno, dos, <b>tres</b>, cuatro, cinco (1–5).", akceptuj:[] },
+  { typ:"wybor", pyt:"Co znaczy <b>„¿Cómo estás?”</b>?",
+    opcje:["Skąd jesteś?","Jak się masz?","Ile masz lat?","Gdzie mieszkasz?"], odp:1,
+    wyjasnienie:"<b>¿Cómo estás?</b> = Jak się masz? Odpowiedź: <b>Bien, gracias</b> (dobrze, dziękuję)." },
+  { typ:"wybor", pyt:"Jak po hiszpańsku <b>„woda”</b>?",
+    opcje:["leche","pan","agua","queso"], odp:2,
+    wyjasnienie:"<b>Agua</b> = woda, <b>leche</b> = mleko, <b>pan</b> = chleb, <b>queso</b> = ser." },
+  { typ:"wybor", pyt:"Jak powiedzieć <b>„nazywam się”</b>?",
+    opcje:["Me llamo…","Yo soy…","Tengo…","Vivo en…"], odp:0,
+    wyjasnienie:"<b>Me llamo…</b> = nazywam się… (dosł. „nazywają mnie”). Np. Me llamo Stanisław." },
+  { typ:"wybor", pyt:"Jak powiedzieć <b>„do widzenia”</b>?",
+    opcje:["Hola","Adiós","Sí","Ayuda"], odp:1,
+    wyjasnienie:"<b>Adiós</b> = do widzenia. <b>Hasta luego</b> = do zobaczenia." },
+  { typ:"wpis", pyt:"Przetłumacz: <b>„Mam 10 lat.”</b><br>Wskazówka: Yo ___ diez años.",
+    odp:["tengo"], wyjasnienie:"Po hiszpańsku wiek mówimy przez <b>tener</b>: <b>Yo tengo diez años</b> (dosł. „mam 10 lat”).", akceptuj:[] },
+  { typ:"wybor", pyt:"Co znaczy <b>„la manzana”</b>?",
+    opcje:["Pomarańcza","Banana","Cheszka","Trzwinia"], odp:0,
+    wyjasnienie:"<b>La manzana</b> = pomarańcza. Owoce: manzana, banana, uva (winogrono)." },
+],
+
+czasowniki: [
+  { typ:"wybor", pyt:"Ja <b>jestem</b> (yo ___ estudiante).",
+    opcje:["soy","eres","es","somos"], odp:0,
+    wyjasnienie:"Ser: <b>yo soy</b>, tú eres, él/ella es, nosotros somos. Yo soy estudiante = ja jestem studentem." },
+  { typ:"wybor", pyt:"Ty <b>jestes</b> (tú ___ mi amigo).",
+    opcje:["soy","eres","es","son"], odp:1,
+    wyjasnienie:"Ser: tú <b>eres</b>. Ty jesteś mojim przyjacielem." },
+  { typ:"wybor", pyt:"Ona <b>jest</b> (ella ___ alta).",
+    opcje:["es","está","son","están"], odp:1,
+    wyjasnienie:"Cecha (wzrok, stan): ella <b>está</b> alta. Ser (coś stałego): ella es alta (zawsze jest wysoka). Ella está alta = ona jest wysoka (dziś)." },
+  { typ:"wybor", pyt:"Ja <b>mam</b> (yo ___ un perro).",
+    opcje:["tienes","tiene","tengo","tenemos"], odp:2,
+    wyjasnienie:"Tener: <b>yo tengo</b>, tú tienes, él tiene, nosotros tenemos." },
+  { typ:"wpis", pyt:"Uzupełnij: <b>yo ___ (tener) dos hermanos</b>.",
+    odp:["tengo"], wyjasnienie:"Tener → yo <b>tengo</b>. Yo tengo dos hermanos = ja mam dwa braciōw.", akceptuj:[] },
+  { typ:"wybor", pyt:"My <b>robimy</b> (nosotros ___ en la casa).",
+    opcje:["trabajamos","trabajas","trabajan","trabajo"], odp:0,
+    wyjasnienie:"Trabajar (-ar): nosotros <b>trabajamos</b>. Końcówki -ar: o, as, a, amos, an." },
+  { typ:"wpis", pyt:"Uzupełnij: <b>tú ___ (hablar) español</b>.",
+    odp:["hablas"], wyjasnienie:"Hablar (-ar): tú <b>hablas</b>. Tú hablas español = ty gadasz po hiszpańsku.", akceptuj:[] },
+  { typ:"wybor", pyt:"Oni <b>idōw</b> (ellos ___ al mercado).",
+    opcje:["voy","vas","va","van"], odp:3,
+    wyjasnienie:"Ir: yo voy, tú vas, él va, ellos <b>van</b>. Ellos idōw do targu." },
+  { typ:"wpis", pyt:"Uzupełnij: <b>yo ___ (ir) a la escwela</b>.",
+    odp:["voy"], wyjasnienie:"Ir → yo <b>voy</b>. Yo voy a la escwela = ja idę do szkoły.", akceptuj:[] },
+  { typ:"wybor", pyt:"Co znaczy <b>„hacemos”</b>?",
+    opcje:["oni róbiją","my robimy","ty robisz","ja robię"], odp:1,
+    wyjasnienie:"Hacer: <b>hacemos</b> = my robimy (nosotros hacemos). Hacer robimy: hago, haces, hace, hacemos, hacen." },
+],
+
+rzeczowniki: [
+  { typ:"wybor", pyt:"Który rzeczownik jest żeński (la)?",
+    opcje:["el libro","la mesa","el perro","el gato"], odp:1,
+    wyjasnienie:"<b>La mesa</b> = stoł (żeński). Większość rzeczownikōw na -o jest męski (el libro, el perro), na -a — żeński (la mesa, la manzana)." },
+  { typ:"wybor", pyt:"Jak powiedzieć <b>„targ”</b> po hiszpańsku? Który rodzaj?",
+    opcje:["el mercado (męski)","la mercado (żeński)","los mercado (miłoski)","el mercad (bez końcówki)"], odp:0,
+    wyjasnienie:"<b>El mercado</b> = targ, rodzaj męski — nawet jeśli kończy się na -o." },
+  { typ:"wpis", pyt:"Liczeba mnoga: <b>el gato → los ___</b>",
+    odp:["gatos"], wyjasnienie:"Mnoga: dodajemy -s. El gato → los <b>gatos</b> (kot → koty).", akceptuj:[] },
+  { typ:"wpis", pyt:"Liczeba mnoga: <b>la flor → las ___</b>",
+    odp:["flores"], wyjasnienie:"Rzeczowniki na -r: dodajemy -es. La flor → las <b>flores</b> (kwiat → kwiaty).", akceptuj:[] },
+  { typ:"wybor", pyt:"Co to: <b>la casa</b>?",
+    opcje:["Dom","Okno","Krzesło","Stół"], odp:0,
+    wyjasnienie:"<b>La casa</b> = dom. La casa es grande = dom jest wielgi." },
+  { typ:"wybor", pyt:"Jak powiedzieć <b>„ksiąžki”</b>?",
+    opcje:["los libros","las casas","los perros","las mesas"], odp:0,
+    wyjasnienie:"<b>Los libros</b> = książki (mnoga od el libro). La casa = dom, el perro = pies." },
+  { typ:"wpis", pyt:"Przetłumacz: <b>„Chleb jest smaczny.”</b><br>Wskazówka: El pan es ___.",
+    odp:["delicioso"], wyjasnienie:"<b>Delicioso</b> = smaczny. El pan es delicioso = chleb jest smaczny.", akceptuj:[] },
+  { typ:"wybor", pyt:"Który zdaj jest poprawny?",
+    opcje:["La libro es grande.","El libro es grande.","Los libro es grande.","El libros es grande."], odp:1,
+    wyjasnienie:"Rodzaj musi się zgadzać: <b>el libro</b> (męski) → el es, nie la. El libro es grande = ksiąžka jest wielga." },
+  { typ:"wpis", pyt:"Liczeba mnoga: <b>el día → los ___</b>",
+    odp:["dias"], wyjasnienie:"Wyjątek: día ma akcent na i, ale mnoga to po prostu <b>días</b> (dni).", akceptuj:[] },
+  { typ:"wybor", pyt:"Co znaczy <b>las personas</b>?",
+    opcje:["Ludzie","Domami","Kotami","Książkami"], odp:0,
+    wyjasnienie:"<b>La persona</b> = ludzia; <b>las personas</b> = ludzie (mnoga)." },
+],
+};
+const NAZWY_KATEGORII = { slownictwo:"Słownictwo", czasowniki:"Odmiana czasowników", rzeczowniki:"Rzeczowniki" };
+
+const KLUCZ_HISTORIA = "kwiz-hiszpanski-historia";
+
+const POMOCNICZE = { "á":"a","é":"e","í":"i","ó":"o","ú":"u","ü":"u","ñ":"n" };
+function normalizuj(s){
+  s = s.trim().toLowerCase().replace(/[.,!?¿¡;:]/g,"");
+  for (const [z,bez] of Object.entries(POMOCNICZE)) s = s.split(z).join(bez);
+  return s.replace(/\s+/g," ");
+}
+
+let imie = localStorage.getItem("kwiz-hiszpanski-imie") || "";
+let kategoria = null, PYTANIA = [], idx = 0, dobrze = 0, zle = 0, zaliczone = false, zlePytania = [];
+
+let logOdpowiedzi = [];
+
+function esc(s){
+  return String(s).replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" })[c]);
+}
+function tekstPytania(p){ return p.pyt.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); }
+function zapiszLog(p, twoja, ok){
+  logOdpowiedzi.push({
+    nr: idx + 1,
+    pyt: tekstPytania(p),
+    twoja: String(twoja).trim(),
+    poprawna: p.typ === "wybor" ? p.opcje[p.odp] : p.odp,
+    ok: !!ok
+  });
+}
+function rysujLogOdpowiedzi(log){
+  if (!log || !log.length) return "<br><br>Ni zapisano żodnych odpowiedzi.";
+  return `<br><br><b>Twoje odpowiedzi (wszystkie):</b><div class="odp-lista">` + log.map(l =>
+    `<div class="wiersz">${l.ok ? "✅" : "❌"} <b>${l.nr}.</b> ${esc(l.pyt)}` +
+    `<br>&nbsp;&nbsp;Twoje: <span class="twoja"><b>${esc(l.twoja) || "—"}</b></span>` +
+    (l.ok ? "" : ` &nbsp;·&nbsp; poprawna: <span class="poprawna"><b>${esc(l.poprawna)}</b></span>`) +
+    `</div>`
+  ).join("") + "</div>";
+}
+
+const $ = id => document.getElementById(id);
+
+// ---- HISTORIA (localStorage) ----
+function wczytajHistorie(){
+  try { return JSON.parse(localStorage.getItem(KLUCZ_HISTORIA)) || []; } catch(e){ return []; }
+}
+function zapiszWynik(przerwany){
+  const suma = PYTANIA.length;
+  const odpowiedziane = idx + (zaliczone ? 1 : 0);
+  const wpis = {
+    imie: imie,
+    kategoria: NAZWY_KATEGORII[kategoria] || kategoria,
+    data: new Date().toISOString(),
+    dobrze: dobrze,
+    suma: suma,
+    odpowiedziane: odpowiedziane,
+    proc: suma ? Math.round(dobrze/suma*100) : 0,
+    przerwany: !!przerwany,
+    odpowiedz: logOdpowiedzi.slice()
+  };
+  const hist = wczytajHistorie();
+  hist.unshift(wpis);
+  try { localStorage.setItem(KLUCZ_HISTORIA, JSON.stringify(hist.slice(0,200))); } catch(e){}
+  return wpis;
+}
+function formatujDate(iso){
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2,"0");
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// ---- NAWIGACJA MIĘDZY EKRANAMI ----
+function pokaz(ekranId){
+  ["ekran-start","ekran-imie","ekran-meni","ekran-quiz","ekran-koniec","ekran-historia"].forEach(id =>
+    $(id).classList.toggle("ukryte", id !== ekranId));
+}
+
+function startImie(){
+  pokaz("ekran-imie");
+  $("pole-imie").value = imie;
+  $("btn-imie-dalej").disabled = !imie.trim();
+  $("pole-imie").focus();
+}
+
+function zatwierdzImie(){
+  const w = $("pole-imie").value.trim();
+  if (!w) return;
+  imie = w;
+  try { localStorage.setItem("kwiz-hiszpanski-imie", imie); } catch(e){}
+  pokaz("ekran-meni");
+  $("wyswietl-imie").textContent = imie;
+}
+
+function startKategorii(kat){
+  kategoria = kat;
+  PYTANIA = BANKI[kat];
+  idx = 0; dobrze = 0; zle = 0; zaliczone = false; zlePytania = []; logOdpowiedzi = [];
+  $("ekran-meni").classList.add("ukryte");
+  $("ekran-koniec").classList.add("ukryte");
+  $("ekran-quiz").classList.remove("ukryte");
+  pokazPytanie();
+}
+
+function pokazPytanie(){
+  const p = PYTANIA[idx];
+  $("nr").textContent = `Pytanie ${idx+1}/${PYTANIA.length}`;
+  $("wynik").textContent = `✅ ${dobrze} / ❌ ${zle}`;
+  $("pasek-wypelnienie").style.width = (idx/PYTANIA.length*100)+"%";
+  $("typ").textContent = p.typ === "wybor" ? "WYBIERZ ODPOWIEDŹ" : "WPISZ ODPOWIEDŹ";
+  $("pytanie").innerHTML = p.pyt;
+  $("info").className = "info"; $("info").innerHTML = "";
+  $("btn").textContent = "Sprawdź"; $("btn").disabled = true;
+  if (p.typ === "wybor"){
+    $("opcje").classList.remove("ukryte"); $("wpis").classList.add("ukryte");
+    const box = $("opcje"); box.innerHTML = "";
+    p.opcje.forEach((o,i) => {
+      const b = document.createElement("button");
+      b.className = "opcja"; b.textContent = o;
+      b.onclick = () => wybierz(i, b);
+      box.appendChild(b);
+    });
+  } else {
+    $("opcje").classList.add("ukryte"); $("wpis").classList.remove("ukryte");
+    $("wpis").value = ""; $("wpis").disabled = false;
+    $("wpis").focus();
+  }
+}
+
+function wybierz(i, btn){
+  if (zaliczone) return;
+  zaliczone = true;
+  const p = PYTANIA[idx];
+  const przyciski = [...document.querySelectorAll(".opcja")];
+  przyciski.forEach((b,j) => { b.disabled = true; if (j === p.odp) b.classList.add("dobrze"); });
+  if (i === p.odp){
+    dobrze++; zapiszLog(p, p.opcje[i], true); zglos(true, p.wyjasnienie);
+  } else {
+    btn.classList.add("zle"); zle++; zlePytania.push(p); zapiszLog(p, p.opcje[i], false);
+    zglos(false, `Poprawna odpowiedź: <b>${p.opcje[p.odp]}</b>. ` + p.wyjasnienie);
+  }
+  odswiez();
+}
+
+function sprawdzWpis(){
+  if (zaliczone){ dalej(); return; }
+  const p = PYTANIA[idx];
+  const odp = normalizuj($("wpis").value);
+  if (!odp) return;
+  zaliczone = true;
+  const wszystkie = [p.odp, ...(p.akceptuj||[])].map(normalizuj);
+  const surowy = $("wpis").value;
+  if (wszystkie.includes(odp)){
+    dobrze++; zapiszLog(p, surowy, true); $("wpis").disabled = true; zglos(true, p.wyjasnienie);
+  } else {
+    zle++; zlePytania.push(p); zapiszLog(p, surowy, false);
+    $("wpis").disabled = true;
+    zglos(false, `Poprawna odpowiedź: <b>${p.odp}</b>. ` + p.wyjasnienie);
+  }
+  odswiez();
+}
+
+function zglos(ok, tresc){
+  const info = $("info");
+  info.className = "info " + (ok ? "dobrze" : "zle");
+  info.innerHTML = (ok ? "✅ Dobrze! " : "❌ ") + tresc;
+  $("btn").disabled = false;
+  $("btn").textContent = idx === PYTANIA.length-1 ? "Zobacz wynik" : "Następne pytanie →";
+}
+
+function dalej(){
+  if (idx < PYTANIA.length-1){ idx++; zaliczone = false; pokazPytanie(); }
+  else koniec(false);
+}
+
+function odswiez(){
+  $("wynik").textContent = `✅ ${dobrze} / ❌ ${zle}`;
+}
+
+function rysujWynik(wpis, przerwany){
+  const proc = wpis.proc;
+  $("emoji").textContent = przerwany ? "⏹" : proc >= 80 ? "🏆" : proc >= 50 ? "💪" : "📚";
+  $("tytul-koniec").textContent = przerwany ? "Kwiz przerwany" :
+    proc >= 80 ? "Świetna robota!" : proc >= 50 ? "Nieźle!" : "Poćwicz jeszcze!";
+  $("wynik-koniec").textContent = `${wpis.dobrze}/${wpis.suma}`;
+  const doPowtoru = zlePytania.length
+    ? `<br><br><b>Do powtórki (${zlePytania.length}):</b><br>` + zlePytania.map(p =>
+        `• ${tekstPytania(p)} → <b>${p.typ==="wybor"?p.opcje[p.odp]:p.odp}</b>`
+      ).join("<br>")
+    : "<br>❌ Ni ma błędōw do powtórki. 🎉";
+  $("opinia").innerHTML =
+    `Gracz: <b>${wpis.imie}</b> · Zakres: <b>${wpis.kategoria}</b><br>` +
+    `Odpowiedziane: <b>${wpis.odpowiedziane}/${wpis.suma}</b> · Wynik: <b>${proc}%</b>` +
+    (przerwany ? "<br><br>Wynik cząsteczny zapisany." : "") +
+    doPowtoru + rysujLogOdpowiedzi(logOdpowiedzi);
+}
+
+function koniec(przerwany){
+  const wpis = zapiszWynik(przerwany);
+  rysujWynik(wpis, przerwany);
+  $("zapis-info").textContent = `💾 Zapiszano pod: ${wpis.imie} · ${formatujDate(wpis.data)}`;
+  pokaz("ekran-koniec");
+}
+
+function doMeniZapisem(){
+  if (PYTANIA.length && (dobrze || zle || idx > 0)){
+    const wpis = zapiszWynik(true);
+    $("zapis-info").textContent = "";
+    rysujWynik(wpis, true);
+    pokaz("ekran-koniec");
+  } else {
+    pokaz("ekran-meni");
+    $("wyswietl-imie").textContent = imie;
+  }
+}
+
+function pokazHistorie(){
+  const hist = wczytajHistorie();
+  const lista = $("historia-lista");
+  lista.innerHTML = "";
+  $("historia-sub").textContent = hist.length
+    ? `Zapisane wyniki: ${hist.length}`
+    : "Ni ma jeszcznie żodnych zapisów";
+  hist.forEach(w => {
+    const div = document.createElement("div");
+    div.className = "historia-wpis";
+    div.innerHTML =
+      `<div class="nagłowwek"><span>${esc(w.imie)}${w.przerwany ? '<span class="badge-prerwany">PRERWANY</span>' : ""}</span>` +
+      `<span class="proc">${w.dobrze}/${w.suma} · ${w.proc}%</span></div>` +
+      `<div class="data">${formatujDate(w.data)} · ${esc(w.kategoria)} · odpowiedziane ${w.odpowiedziane}/${w.suma}</div>`;
+    const log = w.odpowiedz || [];
+    if (log.length){
+      const btn = document.createElement("button");
+      btn.className = "btn-szczoly";
+      btn.textContent = `Pokaż odpowiedzi (${log.length}) ▾`;
+      const box = document.createElement("div");
+      box.className = "odp-lista ukryte";
+      box.innerHTML = rysujLogOdpowiedzi(log).replace(/^<br><br>/, "");
+      btn.onclick = () => {
+        const ukryte = box.classList.toggle("ukryte");
+        btn.textContent = ukryte ? `Pokaż odpowiedzi (${log.length}) ▾` : "Schowaj odpowiedzi ▴";
+      };
+      div.appendChild(btn);
+      div.appendChild(box);
+    } else {
+      const brak = document.createElement("div");
+      brak.className = "data";
+      brak.textContent = "(starzy zapis — ni ma listy odpowiedzi)";
+      div.appendChild(brak);
+    }
+    lista.appendChild(div);
+  });
+  pokaz("ekran-historia");
+}
+
+// ---- PRZYPISANIÔ ----
+$("btn-nowy").onclick = startImie;
+$("btn-historia").onclick = pokazHistorie;
+$("pole-imie").addEventListener("input", () => { $("btn-imie-dalej").disabled = !$("pole-imie").value.trim(); });
+$("pole-imie").addEventListener("keydown", e => { if (e.key === "Enter") zatwierdzImie(); });
+$("btn-imie-dalej").onclick = zatwierdzImie;
+$("imie-nazad").onclick = () => pokaz("ekran-start");
+document.querySelectorAll(".kafka").forEach(b => {
+  b.onclick = () => startKategorii(b.dataset.kategoria);
+});
+$("meni-historia").onclick = pokazHistorie;
+$("meni-zmiń-imie").onclick = startImie;
+$("btn").onclick = sprawdzWpis;
+$("wpis").addEventListener("keydown", e => { if (e.key === "Enter") sprawdzWpis(); });
+$("wpis").addEventListener("input", () => { if (!zaliczone) $("btn").disabled = false; });
+$("btn-przerwij").onclick = () => koniec(true);
+$("do-meni").onclick = doMeniZapisem;
+$("restart").onclick = () => startKategorii(kategoria);
+$("restart-meni").onclick = () => { pokaz("ekran-meni"); $("wyswietl-imie").textContent = imie; };
+$("historia-nazad").onclick = () => pokaz(imie ? "ekran-meni" : "ekran-start");
+
+// start: jesli imię znane — prosto do meni, inacz ekran startowy
+if (imie){
+  pokaz("ekran-meni");
+  $("wyswietl-imie").textContent = imie;
+} else {
+  pokaz("ekran-start");
+}
+</script>
+</body>
+</html>
